@@ -65,4 +65,4 @@ Pon `AUTH_SECRET` en `.env` (`npx auth secret` genera uno). La base de datos es 
 
 ## Licencia
 
-[MIT](../../LICENSE)
+© 2026 Muhammad Abdullah. Todos los derechos reservados. Puedes leer el código y ejecutarlo para tu uso personal. Para publicarlo o venderlo necesitas permiso por escrito. Consulta [LICENSE](../../LICENSE).
