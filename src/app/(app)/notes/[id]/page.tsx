@@ -12,7 +12,11 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const note = await prisma.note.findUnique({ where: { id }, select: { title: true } });
+  const user = await requireUser();
+  const note = await prisma.note.findFirst({
+    where: { id, userId: user.id },
+    select: { title: true },
+  });
   return { title: note?.title ?? "Note" };
 }
 

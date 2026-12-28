@@ -1,33 +1,32 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { Check, Sun, Moon } from "lucide-react";
 import { THEMES, DEFAULT_THEME, THEME_KEY, MODE_KEY, type Mode } from "@/lib/themes";
 import { cn } from "@/lib/utils";
 
-function useTheme(): [string, (id: string) => void] {
-  const [theme, setThemeState] = useState(DEFAULT_THEME);
+// The <html> attributes are the source of truth, so every switcher on the page agrees.
+function subscribe(onChange: () => void) {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, { attributeFilter: ["data-theme", "data-mode"] });
+  return () => observer.disconnect();
+}
 
-  useEffect(() => {
-    // The server already applied the cookie theme to <html data-theme>;
-    // mirror it into hook state so the active swatch is correct.
-    const current =
-      document.documentElement.getAttribute("data-theme") ||
-      localStorage.getItem(THEME_KEY);
-    if (current) setThemeState(current);
-  }, []);
+function useRootAttribute(name: string, fallback: string) {
+  return useSyncExternalStore(
+    subscribe,
+    () => document.documentElement.getAttribute(name) ?? fallback,
+    () => fallback
+  );
+}
+
+function useTheme(): [string, (id: string) => void] {
+  const theme = useRootAttribute("data-theme", DEFAULT_THEME);
 
   const setTheme = (id: string) => {
-    setThemeState(id);
     document.documentElement.setAttribute("data-theme", id);
-    // Cookie lets the server render the right accent next load (no flash);
-    // localStorage keeps the in-tab hook state in sync.
+    // The cookie lets the server render the right accent on the next load.
     document.cookie = `${THEME_KEY}=${id}; path=/; max-age=31536000; SameSite=Lax`;
-    try {
-      localStorage.setItem(THEME_KEY, id);
-    } catch {
-      /* private mode - non-fatal */
-    }
   };
 
   return [theme, setTheme];
@@ -68,15 +67,9 @@ export function ThemePicker() {
 }
 
 function useMode(): [Mode, (m: Mode) => void] {
-  const [mode, setModeState] = useState<Mode>("light");
-
-  useEffect(() => {
-    const current = document.documentElement.getAttribute("data-mode") as Mode | null;
-    if (current) setModeState(current);
-  }, []);
+  const mode = useRootAttribute("data-mode", "light") as Mode;
 
   const setMode = (m: Mode) => {
-    setModeState(m);
     document.documentElement.setAttribute("data-mode", m);
     document.cookie = `${MODE_KEY}=${m}; path=/; max-age=31536000; SameSite=Lax`;
   };

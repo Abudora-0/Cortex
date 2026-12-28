@@ -82,7 +82,7 @@ export function TodoRail({ tasks }: { tasks: TaskItem[] }) {
                 <button
                   onClick={() => deleteTask(t.id)}
                   aria-label="Delete task"
-                  className="invisible mt-0.5 text-ink-faint hover:text-fail group-hover:visible"
+                  className="invisible mt-0.5 text-ink-faint hover:text-fail focus-visible:visible group-hover:visible [@media(hover:none)]:visible"
                 >
                   <Trash2 size={14} />
                 </button>

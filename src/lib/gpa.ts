@@ -130,9 +130,9 @@ export interface AssessmentLike {
 }
 
 export interface CourseStanding {
-  /** Weighted percent over graded assessments only (0–100), null if none graded. */
+  /** Weighted percent over graded assessments only (0-100), null if none graded. */
   percent: number | null;
-  /** Share of total course weight that has been graded so far (0–1). */
+  /** Share of total course weight that has been graded so far (0-1). */
   gradedWeight: number;
 }
 

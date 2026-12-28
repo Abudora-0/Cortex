@@ -15,7 +15,7 @@ import { chromium, type Page, type BrowserContext } from "playwright";
 // can reuse it, and (2) crawls the portal and dumps pages to .recon/ so the
 // scraper selectors can be mapped to this specific LMS.
 //
-// Run it yourself (needs a real screen — it can't run inside the agent sandbox):
+// Run it yourself (needs a real screen, it can't run inside the agent sandbox):
 //   npm run lms:connect
 // ---------------------------------------------------------------------------
 
@@ -182,7 +182,7 @@ async function launchHeaded() {
       console.log(`Using your installed ${channel === "chrome" ? "Google Chrome" : "Microsoft Edge"}.`);
       return b;
     } catch {
-      /* not installed — try the next one */
+      /* not installed, try the next one */
     }
   }
   console.log("Falling back to Playwright's bundled Chromium…");
@@ -190,7 +190,7 @@ async function launchHeaded() {
 }
 
 /**
- * Validate a saved session with a plain HTTP call — no browser needed. This
+ * Validate a saved session with a plain HTTP call, no browser needed. This
  * avoids the headless-shell Chromium build, which we never install.
  */
 async function savedSessionUid(): Promise<number | null> {
@@ -221,11 +221,11 @@ async function savedSessionUid(): Promise<number | null> {
 async function main() {
   const existingUid = await savedSessionUid();
   if (existingUid) {
-    console.log(`Session already valid (uid=${existingUid}). Nothing to do — hit "Sync" in the app.`);
+    console.log(`Session already valid (uid=${existingUid}). Nothing to do, hit "Sync" in the app.`);
     return;
   }
   if (fs.existsSync(SESSION_FILE)) {
-    console.log("Saved session expired — opening a browser so you can log in again.\n");
+    console.log("Saved session expired, opening a browser so you can log in again.\n");
   }
 
   const browser = await launchHeaded();

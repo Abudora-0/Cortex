@@ -20,7 +20,8 @@ function resolveSqliteUrl() {
   // worker (different CWDs) hit the same database file.
   const filePath = DATABASE_URL.replace(/^file:/, "");
   if (path.isAbsolute(filePath)) return DATABASE_URL;
-  return "file:" + path.join(process.cwd(), filePath);
+  // Without the ignore comment the build traces the whole project into the bundle.
+  return "file:" + path.join(/*turbopackIgnore: true*/ process.cwd(), filePath);
 }
 
 function createPrismaClient(): PrismaClient {

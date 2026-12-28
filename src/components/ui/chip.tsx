@@ -4,7 +4,7 @@ type Tone = "neutral" | "garnet" | "pass" | "warn" | "fail" | "brass";
 
 const tones: Record<Tone, string> = {
   neutral: "bg-canvas text-ink-soft border-line-strong",
-  garnet: "bg-garnet-50 text-garnet-700 border-garnet-200",
+  garnet: "bg-garnet-50 text-on-tint border-garnet-200",
   pass: "bg-pass-soft text-pass border-pass/25",
   warn: "bg-warn-soft text-warn border-warn/25",
   fail: "bg-fail-soft text-fail border-fail/25",

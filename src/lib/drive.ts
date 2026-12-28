@@ -1,5 +1,6 @@
-import { auth, drive as driveApi } from "@googleapis/drive";
+import { drive as driveApi } from "@googleapis/drive";
 import { prisma } from "@/lib/db";
+import { googleClient } from "@/lib/google";
 
 export const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.readonly";
 
@@ -32,33 +33,7 @@ async function getDriveClient(userId: string) {
   const account = await driveAccount(userId);
   if (!account) return null;
 
-  const oauth2 = new auth.OAuth2(
-    process.env.AUTH_GOOGLE_ID,
-    process.env.AUTH_GOOGLE_SECRET
-  );
-  oauth2.setCredentials({
-    access_token: account.access_token,
-    refresh_token: account.refresh_token,
-    expiry_date: account.expires_at ? account.expires_at * 1000 : undefined,
-  });
-  // Persist refreshed access tokens so we don't re-refresh on every request.
-  oauth2.on("tokens", async (tokens) => {
-    try {
-      await prisma.account.update({
-        where: { id: account.id },
-        data: {
-          access_token: tokens.access_token ?? account.access_token,
-          expires_at: tokens.expiry_date
-            ? Math.floor(tokens.expiry_date / 1000)
-            : account.expires_at,
-        },
-      });
-    } catch {
-      /* non-fatal */
-    }
-  });
-
-  return driveApi({ version: "v3", auth: oauth2 });
+  return driveApi({ version: "v3", auth: googleClient(account) });
 }
 
 export async function listFolder(

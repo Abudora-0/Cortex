@@ -6,6 +6,8 @@ import {
   parseScheme,
   type GradeSchemeSpec,
 } from "@/lib/gpa";
+import { semesterKey } from "@/lib/lms/names";
+import { campusNow } from "@/lib/time";
 
 export interface CourseComputed {
   id: string;
@@ -117,7 +119,7 @@ export async function getAcademics(userId: string) {
 
   // Sort semesters academically (Fall 2025 → Spring 2026 → Fall 2026). Names
   // that don't parse keep their manual order, after the parsed ones.
-  computed.sort((a, b) => semesterChronoKey(a.name, a.order) - semesterChronoKey(b.name, b.order));
+  computed.sort((a, b) => semesterKey(a.name, a.order) - semesterKey(b.name, b.order));
 
   // CGPA over all graded courses across semesters
   const allCourses = computed.flatMap((s) => s.courses);
@@ -127,12 +129,18 @@ export async function getAcademics(userId: string) {
 }
 
 export async function getDashboardData(userId: string) {
-  const [academics, profile, tasks, todayEvents, recentNotes, upcoming] =
+  const [academics, profile, tasks, todayEvents, recentNotes] =
     await Promise.all([
       getAcademics(userId),
       prisma.user.findUnique({
         where: { id: userId },
-        select: { lmsRoll: true, lmsProgram: true, lmsSemesterSeq: true, lmsDepartment: true },
+        select: {
+          lmsRoll: true,
+          lmsProgram: true,
+          lmsSemesterSeq: true,
+          lmsDepartment: true,
+          lmsSyncedAt: true,
+        },
       }),
       prisma.task.findMany({
         where: { userId, done: false },
@@ -141,7 +149,7 @@ export async function getDashboardData(userId: string) {
         include: { course: { select: { code: true, title: true } } },
       }),
       prisma.scheduleEvent.findMany({
-        where: { userId, dayOfWeek: mondayIndexedDay(new Date()) },
+        where: { userId, dayOfWeek: campusNow().day },
         orderBy: { startMin: "asc" },
         include: { course: { select: { code: true } } },
       }),
@@ -151,36 +159,7 @@ export async function getDashboardData(userId: string) {
         take: 5,
         include: { course: { select: { code: true, title: true } } },
       }),
-      prisma.assessment.findMany({
-        where: {
-          course: { semester: { userId } },
-          dueAt: { gte: new Date() },
-        },
-        orderBy: { dueAt: "asc" },
-        take: 5,
-        include: { course: { select: { code: true, title: true } } },
-      }),
     ]);
 
-  return { ...academics, profile, tasks, todayEvents, recentNotes, upcoming };
-}
-
-const SEASON_ORDER: Record<string, number> = {
-  spring: 1,
-  summer: 2,
-  fall: 3,
-  autumn: 3,
-  winter: 4,
-};
-
-/** Chronological sort key from a semester name like "Fall 2025". */
-function semesterChronoKey(name: string, fallbackOrder: number): number {
-  const m = name.match(/(spring|summer|fall|autumn|winter)\s+(\d{4})/i);
-  if (!m) return 1_000_000 + fallbackOrder; // unparsed names sink to the end
-  return parseInt(m[2], 10) * 10 + (SEASON_ORDER[m[1].toLowerCase()] ?? 0);
-}
-
-export function mondayIndexedDay(d: Date) {
-  // JS getDay(): 0 = Sunday. Our schedule uses 0 = Monday.
-  return (d.getDay() + 6) % 7;
+  return { ...academics, profile, tasks, todayEvents, recentNotes };
 }

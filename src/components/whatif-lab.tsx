@@ -109,7 +109,7 @@ export function WhatIfLab({ semesters }: { semesters: WhatIfSemester[] }) {
                     if (c.fromLms) {
                       return (
                         <div key={c.id} className="flex items-center justify-between gap-2">
-                          <p className="min-w-0 truncate text-sm font-medium text-ink">
+                          <p className="min-w-0 text-sm font-medium text-ink max-sm:line-clamp-2 sm:truncate">
                             {c.code ? `${c.code} · ` : ""}
                             {c.title}
                             <span className="ml-2 text-[11px] text-ink-faint">{c.creditHours} cr</span>
@@ -131,7 +131,7 @@ export function WhatIfLab({ semesters }: { semesters: WhatIfSemester[] }) {
                     return (
                       <div key={c.id}>
                         <div className="mb-1 flex items-center justify-between gap-2">
-                          <p className="min-w-0 truncate text-sm font-medium text-ink">
+                          <p className="min-w-0 text-sm font-medium text-ink max-sm:line-clamp-2 sm:truncate">
                             {c.code ? `${c.code} · ` : ""}
                             {c.title}
                             <span className="ml-2 text-[11px] text-ink-faint">{c.creditHours} cr</span>

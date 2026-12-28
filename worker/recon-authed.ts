@@ -9,7 +9,7 @@ import { chromium } from "playwright";
 // Authenticated recon: logs into the UET LMS (Odoo) with LMS_RECON_USER /
 // LMS_RECON_PASS and reports (1) whether the credentials actually authenticate
 // and (2) the real portal structure so the scraper selectors can be filled in.
-// Read-only — it only navigates and dumps HTML.
+// Read-only, it only navigates and dumps HTML.
 
 const BASE = (process.env.LMS_BASE_URL || "https://lms.uet.edu.pk").replace(/\/$/, "");
 const USER = process.env.LMS_RECON_USER!;

@@ -5,6 +5,7 @@ import Google from "next-auth/providers/google";
 import Credentials from "next-auth/providers/credentials";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
+import { CLASSROOM_SCOPES, classroomEnabled } from "@/lib/classroom";
 
 const hasGoogle = !!(process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET);
 // Dev-login is a local-development convenience only - never surfaced in prod.
@@ -38,6 +39,24 @@ if (hasGoogle) {
           prompt: "consent",
           include_granted_scopes: "true",
           scope: `openid email profile ${DRIVE_SCOPE}`,
+        },
+      },
+    })
+  );
+}
+
+// Also opt-in, from the Assignments page.
+if (hasGoogle && classroomEnabled) {
+  providers.push(
+    Google({
+      id: "google-classroom",
+      name: "Google Classroom",
+      allowDangerousEmailAccountLinking: true,
+      authorization: {
+        params: {
+          access_type: "offline",
+          prompt: "consent",
+          scope: `openid email profile ${CLASSROOM_SCOPES.join(" ")}`,
         },
       },
     })
@@ -84,9 +103,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (user) token.id = user.id;
       // Auth.js persists Account.scope/tokens only on the FIRST link. On a
       // re-login (e.g. re-consenting to add Drive), refresh them ourselves so
-      // getDriveStatus() sees the newly granted scope. `account` is only
+      // Drive and Classroom see the newly granted scope. `account` is only
       // present at sign-in, so this runs once per login, not per request.
-      if (account?.provider === "google" || account?.provider === "google-drive") {
+      if (account?.provider.startsWith("google")) {
         await prisma.account.updateMany({
           where: {
             provider: account.provider,

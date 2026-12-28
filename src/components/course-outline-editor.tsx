@@ -64,7 +64,7 @@ export function CourseOutlineEditor({
         value={text}
         onChange={(e) => setText(e.target.value)}
         rows={8}
-        placeholder={"One topic per line, e.g.\nWeek 1 — Introduction & complexity\nWeek 2 — Arrays and linked lists\nWeek 3 — Stacks & queues"}
+        placeholder={"One topic per line, e.g.\nWeek 1: Introduction & complexity\nWeek 2: Arrays and linked lists\nWeek 3: Stacks & queues"}
         className="text-sm leading-relaxed"
       />
       <div className="mt-3 flex items-center gap-2">

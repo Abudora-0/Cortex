@@ -24,12 +24,7 @@ export function ProgressRing({
   const [offset, setOffset] = useState(c);
 
   useEffect(() => {
-    const target = c * (1 - frac);
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setOffset(target);
-      return;
-    }
-    const id = requestAnimationFrame(() => setOffset(target));
+    const id = requestAnimationFrame(() => setOffset(c * (1 - frac)));
     return () => cancelAnimationFrame(id);
   }, [c, frac]);
 

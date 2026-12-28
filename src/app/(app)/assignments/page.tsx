@@ -6,6 +6,8 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/input";
 import { AssignmentsBoard, type AssignmentCard } from "@/components/assignments-board";
+import { ClassroomControls } from "@/components/classroom-card";
+import { classroomEnabled, getClassroomAccount } from "@/lib/classroom";
 import { cn } from "@/lib/utils";
 
 export const metadata = { title: "Assignments" };
@@ -15,7 +17,7 @@ const DONE = (s: string) => s === "SUBMITTED" || s === "GRADED";
 export default async function AssignmentsPage() {
   const { id: userId } = await requireUser();
 
-  const [rows, courses] = await Promise.all([
+  const [rows, courses, classroom] = await Promise.all([
     prisma.assignment.findMany({
       where: { userId },
       include: { course: { select: { code: true, title: true } } },
@@ -25,6 +27,7 @@ export default async function AssignmentsPage() {
       orderBy: { createdAt: "desc" },
       select: { id: true, code: true, title: true },
     }),
+    classroomEnabled ? getClassroomAccount(userId) : null,
   ]);
 
   // Sort: soonest due first, undated last, then newest.
@@ -43,9 +46,10 @@ export default async function AssignmentsPage() {
     dueISO: a.dueAt ? a.dueAt.toISOString() : null,
     status: a.status,
     link: a.link,
+    fromClassroom: a.source === "CLASSROOM",
   }));
 
-  const now = Date.now();
+  const now = new Date().getTime();
   const open = rows.filter((a) => !DONE(a.status));
   const overdue = open.filter((a) => a.status === "TODO" && a.dueAt && a.dueAt.getTime() < now).length;
   const dueSoon = open.filter(
@@ -86,20 +90,29 @@ export default async function AssignmentsPage() {
         ))}
       </div>
 
+      {classroomEnabled ? (
+        <Card className="mb-6">
+          <CardHeader title="Google Classroom" hint="brings your work here; you still submit in Classroom" />
+          <CardBody>
+            <ClassroomControls connected={!!classroom} />
+          </CardBody>
+        </Card>
+      ) : null}
+
       {/* Add assignment */}
       <Card className="mb-6">
         <CardHeader title="New assignment" hint="a link to the Classroom / Eduko task is optional" />
         <CardBody>
           <form action={createAssignment} className="flex flex-wrap items-end gap-3">
             <Field label="Title" className="min-w-52 flex-1">
-              <Input name="title" required placeholder="OS Assignment 3 — Scheduling" />
+              <Input name="title" required placeholder="OS Assignment 3: Scheduling" />
             </Field>
             <Field label="Course" className="w-44">
               <Select name="courseId" defaultValue="">
                 <option value="">No course</option>
                 {courses.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.code ? `${c.code} — ` : ""}
+                    {c.code ? `${c.code} · ` : ""}
                     {c.title}
                   </option>
                 ))}
@@ -122,7 +135,7 @@ export default async function AssignmentsPage() {
         <div className="rounded-card border border-dashed border-line bg-paper px-5 py-12 text-center">
           <p className="text-sm font-medium text-ink">No assignments yet</p>
           <p className="mt-1 text-xs text-ink-faint">
-            Add one above — due dates power the &ldquo;Due this week&rdquo; count and turn red when overdue.
+            Add one above. Due dates power the &ldquo;Due this week&rdquo; count and turn red when overdue.
           </p>
         </div>
       ) : (

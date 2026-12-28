@@ -4,22 +4,21 @@ import {
   ArrowRight,
   TrendingUp,
   TrendingDown,
-  GraduationCap,
   Target,
   Sparkles,
+  RefreshCw,
 } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { getDashboardData, type CourseComputed } from "@/lib/queries";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
-import { Table, THead, Th, Tr, Td, RowNum } from "@/components/ui/table";
-import { EmptyState } from "@/components/ui/empty-state";
 import { TodoRail } from "@/components/todo-rail";
 import { CountUp } from "@/components/widgets/count-up";
 import { GpaTrajectory } from "@/components/widgets/gpa-trajectory";
 import { GradeBars } from "@/components/widgets/grade-bars";
 import { ProgressRing } from "@/components/widgets/progress-ring";
+import { campusNow, campusToday } from "@/lib/time";
 import { cn, formatDate, minutesToLabel } from "@/lib/utils";
 
 // Typical UET BSc degree length (credit hours) - used only for the progress ring.
@@ -27,7 +26,7 @@ const DEGREE_CREDITS = 133;
 const GRADE_ORDER = ["A+", "A", "A-", "B+", "B", "B-", "C+", "C", "C-", "D+", "D", "F"];
 
 function greeting() {
-  const h = new Date().getHours();
+  const h = campusNow().hour;
   if (h < 12) return "Good morning";
   if (h < 17) return "Good afternoon";
   return "Good evening";
@@ -120,7 +119,7 @@ export default async function DashboardPage() {
     include: { course: { select: { code: true, title: true } } },
   });
   const overdueAssignments = openAssignments.filter(
-    (a) => a.dueAt && a.dueAt.getTime() < Date.now()
+    (a) => a.dueAt && a.dueAt.getTime() < new Date().getTime()
   ).length;
   const upcomingAssignments = [...openAssignments]
     .sort((a, b) => (a.dueAt ? a.dueAt.getTime() : Infinity) - (b.dueAt ? b.dueAt.getTime() : Infinity))
@@ -132,13 +131,17 @@ export default async function DashboardPage() {
       dueISO: a.dueAt ? a.dueAt.toISOString() : null,
     }));
 
+  const { minute } = campusNow();
+  const current = data.todayEvents.find((e) => e.startMin <= minute && minute < e.endMin);
+  const next = data.todayEvents.find((e) => e.startMin > minute);
+
   return (
     <div className="mx-auto max-w-6xl">
       {/* ---------- Header ---------- */}
       <header className="mb-7 flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="eyebrow">
-            {new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}
+            {campusToday()}
           </p>
           <h1 className="font-display text-[2rem] font-bold leading-tight tracking-tight text-ink">
             {greeting()}, {firstName}
@@ -152,23 +155,34 @@ export default async function DashboardPage() {
           ) : (
             <p className="mt-1 text-sm text-ink-soft">
               {currentSemester
-                ? `${currentSemester.name} - ${currentSemester.courses.length} course${currentSemester.courses.length === 1 ? "" : "s"} on the books.`
+                ? `${currentSemester.name}: ${currentSemester.courses.length} course${currentSemester.courses.length === 1 ? "" : "s"} on the books.`
                 : "Set up your first semester to start tracking."}
             </p>
           )}
         </div>
-        <Link
-          href="/semesters"
-          className="group inline-flex items-center gap-1 text-xs font-semibold text-garnet-600 transition-colors hover:text-garnet-700"
-        >
-          Manage semesters
-          <ArrowRight size={13} className="transition-transform duration-200 group-hover:translate-x-0.5" />
-        </Link>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <Link
+            href="/settings#lms"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-soft transition-colors hover:text-garnet-600"
+          >
+            <RefreshCw size={13} />
+            {data.profile?.lmsSyncedAt
+              ? `LMS synced ${formatDate(data.profile.lmsSyncedAt)}`
+              : "Sync with the LMS"}
+          </Link>
+          <Link
+            href="/semesters"
+            className="group inline-flex items-center gap-1 text-xs font-semibold text-garnet-600 transition-colors hover:text-garnet-700"
+          >
+            Manage semesters
+            <ArrowRight size={13} className="transition-transform duration-200 group-hover:translate-x-0.5" />
+          </Link>
+        </div>
       </header>
 
       {/* ---------- Hero: CGPA + trajectory ---------- */}
       <Card className="rise mb-5 overflow-hidden">
-        <div className="grid gap-0 lg:grid-cols-[minmax(0,0.9fr)_1.4fr]">
+        <div className="grid grid-cols-1 gap-0 lg:grid-cols-[minmax(0,0.9fr)_1.4fr]">
           {/* CGPA */}
           <div className="app-aura relative border-b border-line px-6 py-6 lg:border-b-0 lg:border-r">
             <p className="eyebrow">Cumulative GPA</p>
@@ -226,7 +240,7 @@ export default async function DashboardPage() {
       </Card>
 
       {/* ---------- Insight row ---------- */}
-      <div className="mb-5 grid gap-5 md:grid-cols-3">
+      <div className="mb-5 grid grid-cols-1 gap-5 md:grid-cols-3">
         <Card interactive className="rise flex flex-col items-center px-5 py-5" style={{ ["--d" as string]: "60ms" }}>
           <p className="eyebrow mb-2 self-start">Degree progress</p>
           <ProgressRing value={data.totalCredits} max={DEGREE_CREDITS}>
@@ -306,7 +320,7 @@ export default async function DashboardPage() {
               ) : null
             }
           />
-          <CardBody className="grid gap-x-8 gap-y-2.5 sm:grid-cols-2">
+          <CardBody className="grid grid-cols-1 gap-x-8 gap-y-2.5 sm:grid-cols-2">
             {attendance.slice(0, 8).map((a) => (
               <Link
                 key={a.id}
@@ -333,12 +347,12 @@ export default async function DashboardPage() {
       ) : null}
 
       {/* ---------- Main split ---------- */}
-      <div className="grid gap-5 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
         <div className="space-y-5 xl:col-span-2">
           <Card>
             <CardHeader
               title="Today"
-              hint={new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}
+              hint={campusToday()}
               action={
                 <Link href="/schedule" className="text-ink-faint transition-colors hover:text-garnet-600" aria-label="Open schedule">
                   <ArrowUpRight size={16} />
@@ -361,6 +375,8 @@ export default async function DashboardPage() {
                           {[e.course?.code, e.location].filter(Boolean).join(" · ") || "-"}
                         </p>
                       </div>
+                      {e.id === current?.id ? <Chip tone="pass">Now</Chip> : null}
+                      {e.id === next?.id ? <Chip tone="garnet">Next</Chip> : null}
                     </li>
                   ))}
                 </ul>
@@ -381,7 +397,7 @@ export default async function DashboardPage() {
             <CardBody className="p-0">
               {upcomingAssignments.length === 0 ? (
                 <p className="px-5 py-6 text-center text-xs text-ink-faint">
-                  Nothing due - add assignments from the Assignments page.
+                  Nothing due. Add assignments from the Assignments page.
                 </p>
               ) : (
                 <ul>
@@ -406,48 +422,6 @@ export default async function DashboardPage() {
             </CardBody>
           </Card>
 
-          <Card>
-            <CardHeader
-              title="Upcoming deadlines"
-              hint="assessments with due dates"
-              action={
-                <Link href="/semesters" className="text-ink-faint transition-colors hover:text-garnet-600" aria-label="Open semesters">
-                  <ArrowUpRight size={16} />
-                </Link>
-              }
-            />
-            <CardBody className="p-0">
-              {data.upcoming.length === 0 ? (
-                <EmptyState
-                  className="m-5"
-                  icon={<GraduationCap size={22} />}
-                  title="No deadlines on the radar"
-                  hint="Assessments with a due date show up here - add them from a course page."
-                />
-              ) : (
-                <Table>
-                  <THead>
-                    <Th className="w-10 pr-0">#</Th>
-                    <Th>Assessment</Th>
-                    <Th>Course</Th>
-                    <Th>Due</Th>
-                  </THead>
-                  <tbody>
-                    {data.upcoming.map((a, i) => (
-                      <Tr key={a.id}>
-                        <RowNum n={i + 1} />
-                        <Td className="font-medium text-ink">{a.title}</Td>
-                        <Td className="text-ink-soft">{a.course.code ?? a.course.title}</Td>
-                        <Td>
-                          <Chip tone="warn">{formatDate(a.dueAt)}</Chip>
-                        </Td>
-                      </Tr>
-                    ))}
-                  </tbody>
-                </Table>
-              )}
-            </CardBody>
-          </Card>
         </div>
 
         {/* Right rail */}

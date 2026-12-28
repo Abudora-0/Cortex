@@ -88,7 +88,7 @@ export function NotesBrowser({ notes, courses }: { notes: NoteCard[]; courses: C
           </p>
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {filtered.map((n) => {
             const hue = n.courseId ? hueFor(n.courseId) : null;
             return (
@@ -121,7 +121,7 @@ export function NotesBrowser({ notes, courses }: { notes: NoteCard[]; courses: C
                 </Link>
                 <form
                   action={deleteNote.bind(null, n.id)}
-                  className="absolute right-3 top-3 opacity-0 transition-opacity group-hover:opacity-100"
+                  className="absolute right-3 top-3 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
                 >
                   <button
                     type="submit"

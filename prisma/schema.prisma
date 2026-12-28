@@ -36,6 +36,9 @@ model User {
   lmsProgram     String?
   lmsSemesterSeq Int?
   lmsDepartment  String?
+  lmsSyncedAt    DateTime?
+  // Section letter of the current courses, to preselect a timetable.
+  lmsSection     String?
 
   // Secret used by the browser bookmarklet to POST LMS data to /api/lms/ingest
   syncToken String? @unique
@@ -100,13 +103,13 @@ model Course {
   title       String
   code        String?
   creditHours Float    @default(3)
-  // "MANUAL" | "LMS" — LMS-synced courses are upserted by the sync;
+  // "MANUAL" | "LMS", LMS-synced courses are upserted by the sync;
   // manual ones are never touched by it.
   source      String   @default("MANUAL")
   lmsCourseId String?
 
   // For LMS courses the university grades RELATIVELY (e.g. 56% can be an A),
-  // so the official grade/GP is stored verbatim and used directly for GPA —
+  // so the official grade/GP is stored verbatim and used directly for GPA,
   // never recomputed from lmsPercent. Null for manual courses.
   lmsPercent      Float?
   lmsGrade        String?
@@ -232,7 +235,7 @@ model Assignment {
   // "TODO" | "SUBMITTED" | "GRADED" | "MISSED"
   status   String    @default("TODO")
   link     String?
-  // "MANUAL" | "CLASSROOM" | "EDUKO" — room for future integrations
+  // "MANUAL" | "CLASSROOM" | "EDUKO", room for future integrations
   source   String    @default("MANUAL")
 
   createdAt DateTime @default(now())
@@ -268,6 +271,7 @@ model ScheduleEvent {
   startMin  Int
   endMin    Int
   location  String?
+  source    String  @default("MANUAL") // "LMS" rows are replaced on every sync
 }
 
 // ---------- LMS sync ----------
@@ -277,7 +281,7 @@ model LmsCredential {
   userId String @unique
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
   lmsUsername String
-  // AES-256-GCM: hex(iv):hex(authTag):hex(ciphertext) — see src/lib/crypto.ts
+  // AES-256-GCM: hex(iv):hex(authTag):hex(ciphertext), see src/lib/crypto.ts
   encryptedPassword String
   lastSyncAt DateTime?
   // "IDLE" | "SYNCING" | "ERROR"

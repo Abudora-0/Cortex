@@ -91,12 +91,8 @@ async function main() {
       const fields = model === "res.users"
         ? ["name", "login", "partner_id", "student_id"]
         : ["name", "gr_no", "user_id", "partner_id"];
-      const domain = model === "res.users" ? [["id", "=", "$UID"]] : [["user_id.login", "=", "2025CS212@student.uet.edu.pk"]];
-      // (placeholder domain replaced below for res.users)
-      const rows = await callKw(req, model, "search_read", [
-        model === "res.users" ? [] : domain,
-        fields,
-      ], { limit: 3 });
+      const domain = model === "res.users" ? [] : [["user_id.login", "=", process.env.LMS_EMAIL ?? ""]];
+      const rows = await callKw(req, model, "search_read", [domain, fields], { limit: 3 });
       console.log(`\n=== ${model} (${(rows as unknown[])?.length ?? 0} rows) ===`);
       console.log(JSON.stringify(rows, null, 1)?.slice(0, 1500));
       findings[model] = rows;

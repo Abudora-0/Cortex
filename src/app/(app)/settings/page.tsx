@@ -3,7 +3,8 @@ import { requireUser, googleAuthEnabled } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { getUserDefaultScheme } from "@/lib/queries";
 import { getDriveStatus } from "@/lib/drive";
-import { saveDriveRootFolder, getLmsStatus } from "@/lib/actions";
+import { saveDriveRootFolder } from "@/lib/actions";
+import { hasSession } from "@/lib/lms/obe-client";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
@@ -11,9 +12,10 @@ import { Field, Input } from "@/components/ui/input";
 import { SchemeEditor } from "@/components/scheme-editor";
 import { ConnectDriveButton } from "@/components/connect-drive-button";
 import { LmsSync } from "@/components/lms-sync";
+import { LmsConnect } from "@/components/lms-connect";
 import { BookmarkletCard } from "@/components/bookmarklet-card";
 import { ThemePicker, ModeToggle } from "@/components/theme-switcher";
-import { cn } from "@/lib/utils";
+import { cn, formatDate } from "@/lib/utils";
 
 type ConnState = "on" | "warn" | "off";
 
@@ -47,11 +49,10 @@ export const metadata = { title: "Settings" };
 export default async function SettingsPage() {
   const { id: userId } = await requireUser();
 
-  const [defaultScheme, user, drive, lmsStatus] = await Promise.all([
+  const [defaultScheme, user, drive] = await Promise.all([
     getUserDefaultScheme(userId),
     prisma.user.findUnique({ where: { id: userId } }),
     getDriveStatus(userId),
-    getLmsStatus(),
   ]);
 
   const name = user?.name ?? user?.email ?? "Student";
@@ -62,8 +63,14 @@ export default async function SettingsPage() {
     .join("")
     .toUpperCase();
 
-  const lmsState: ConnState = lmsStatus === "valid" ? "on" : lmsStatus === "expired" ? "warn" : "off";
-  const lmsText = lmsStatus === "valid" ? "Connected" : lmsStatus === "expired" ? "Expired" : "Not linked";
+  // Accounts synced before the date was recorded still have a roll number.
+  const synced = Boolean(user?.lmsSyncedAt || user?.lmsRoll);
+  const lmsState: ConnState = synced ? "on" : "off";
+  const lmsText = user?.lmsSyncedAt
+    ? `Synced ${formatDate(user.lmsSyncedAt)}`
+    : synced
+      ? "Synced"
+      : "Not synced";
   const driveState: ConnState = drive.hasScope ? "on" : "off";
 
   return (
@@ -100,46 +107,40 @@ export default async function SettingsPage() {
       </Card>
 
       {/* ----- UET LMS ----- */}
-      <Card>
+      <Card id="lms">
         <CardHeader
           title={<IconTitle icon={GraduationCap}>UET LMS</IconTitle>}
-          hint="official results from the OBE portal"
-          action={
-            lmsStatus === "valid" ? (
-              <Chip tone="pass">connected</Chip>
-            ) : lmsStatus === "expired" ? (
-              <Chip tone="warn">session expired</Chip>
-            ) : (
-              <Chip>not connected</Chip>
-            )
-          }
+          hint="results and timetable from the OBE portal"
+          action={synced ? <Chip tone="pass">{lmsText}</Chip> : <Chip>not synced</Chip>}
         />
         <CardBody className="space-y-5">
           <div className="flex items-start gap-2 rounded-lg border border-line bg-canvas/60 px-3 py-2.5">
             <Info size={15} className="mt-0.5 shrink-0 text-ink-faint" />
             <p className="text-xs leading-relaxed text-ink-soft">
-              The LMS login has a reCAPTCHA, so it can&apos;t be automated. Use the
-              bookmarklet - it runs in your own browser (where you&apos;re logged in) and
-              sends your results here. UET grades relatively, so grades are stored exactly
-              as awarded.
+              The LMS login has a captcha, so you always sign in yourself, on the LMS site.
+              Cortex then reads your results and timetable. UET grades relatively, so grades
+              are stored exactly as awarded.
             </p>
           </div>
 
+          <LmsConnect />
+
           <BookmarkletCard />
 
-          <details className="group">
-            <summary className="cursor-pointer list-none text-xs font-semibold uppercase tracking-wide text-ink-faint hover:text-ink">
-              Running the app locally? Session sync ↓
-            </summary>
-            <div className="mt-3 space-y-2 border-t border-line pt-3">
-              <p className="text-xs leading-relaxed text-ink-soft">
-                On your own machine you can also run{" "}
-                <code className="rounded bg-canvas px-1">npm run lms:connect</code> once,
-                then sync from the saved session:
-              </p>
-              <LmsSync status={lmsStatus} />
-            </div>
-          </details>
+          {hasSession() ? (
+            <details className="group">
+              <summary className="cursor-pointer list-none text-xs font-semibold uppercase tracking-wide text-ink-faint hover:text-ink">
+                Saved local session ↓
+              </summary>
+              <div className="mt-3 space-y-2 border-t border-line pt-3">
+                <p className="text-xs leading-relaxed text-ink-soft">
+                  Uses the session saved by{" "}
+                  <code className="rounded bg-canvas px-1">npm run lms:connect</code>.
+                </p>
+                <LmsSync />
+              </div>
+            </details>
+          ) : null}
         </CardBody>
       </Card>
 

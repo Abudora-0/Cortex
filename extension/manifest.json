@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "Cortex Connect",
+  "version": "1.0.0",
+  "description": "Sign in to the UET LMS in a small window and sync your results and timetable to Cortex.",
+  "permissions": ["storage"],
+  "host_permissions": [
+    "https://lms.uet.edu.pk/*",
+    "https://cortexlms.vercel.app/*",
+    "http://localhost/*"
+  ],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    {
+      "matches": ["https://cortexlms.vercel.app/*", "http://localhost/*"],
+      "js": ["bridge.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://lms.uet.edu.pk/*"],
+      "js": ["engine.js", "lms.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

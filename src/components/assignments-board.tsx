@@ -3,7 +3,7 @@
 import { useMemo, useState, useTransition } from "react";
 import { Trash2, ExternalLink, Check, CalendarClock } from "lucide-react";
 import { setAssignmentStatus, deleteAssignment } from "@/lib/actions";
-import { Chip } from "@/components/ui/chip";
+import { CAMPUS_TZ } from "@/lib/time";
 import { cn } from "@/lib/utils";
 
 export interface AssignmentCard {
@@ -14,6 +14,7 @@ export interface AssignmentCard {
   dueISO: string | null;
   status: string; // TODO | SUBMITTED | GRADED | MISSED
   link: string | null;
+  fromClassroom: boolean;
 }
 
 const STATUS_LABEL: Record<string, string> = {
@@ -30,25 +31,28 @@ function hueFor(key: string) {
   return [349, 27, 152, 199, 262, 322][h % 6];
 }
 
-function dueMeta(dueISO: string | null, status: string) {
+function dueMeta(dueISO: string | null, status: string, now: number) {
   if (DONE(status)) return { label: dueISO ? fmt(dueISO) : null, tone: "text-ink-faint" };
   if (status === "MISSED") return { label: dueISO ? fmt(dueISO) : "missed", tone: "text-fail" };
   if (!dueISO) return { label: "no due date", tone: "text-ink-faint" };
   const due = new Date(dueISO).getTime();
-  const now = Date.now();
   const hrs = (due - now) / 3_600_000;
   if (hrs < 0) return { label: `Overdue · ${fmt(dueISO)}`, tone: "text-fail" };
   if (hrs < 48) return { label: `Due ${fmt(dueISO)}`, tone: "text-warn" };
   return { label: `Due ${fmt(dueISO)}`, tone: "text-ink-soft" };
 }
 
+// Campus time on both server and browser, so the two renders agree.
 function fmt(iso: string) {
   const d = new Date(iso);
-  const date = d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-  const hasTime = d.getHours() !== 0 || d.getMinutes() !== 0;
-  return hasTime
-    ? `${date}, ${d.toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit", hour12: true })}`
-    : date;
+  const date = d.toLocaleDateString("en-GB", { timeZone: CAMPUS_TZ, day: "numeric", month: "short" });
+  const time = d.toLocaleTimeString("en-GB", {
+    timeZone: CAMPUS_TZ,
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  });
+  return `${date}, ${time}`;
 }
 
 const FILTERS = [
@@ -62,9 +66,9 @@ type FilterId = (typeof FILTERS)[number]["id"];
 export function AssignmentsBoard({ assignments }: { assignments: AssignmentCard[] }) {
   const [filter, setFilter] = useState<FilterId>("all");
   const [pending, start] = useTransition();
+  const [now] = useState(() => Date.now());
 
   const counts = useMemo(() => {
-    const now = Date.now();
     let todo = 0;
     let overdue = 0;
     let done = 0;
@@ -76,10 +80,9 @@ export function AssignmentsBoard({ assignments }: { assignments: AssignmentCard[
       }
     }
     return { all: assignments.length, todo, overdue, done };
-  }, [assignments]);
+  }, [assignments, now]);
 
   const shown = useMemo(() => {
-    const now = Date.now();
     return assignments.filter((a) => {
       if (filter === "todo") return a.status === "TODO" || a.status === "MISSED";
       if (filter === "overdue")
@@ -87,7 +90,7 @@ export function AssignmentsBoard({ assignments }: { assignments: AssignmentCard[
       if (filter === "done") return DONE(a.status);
       return true;
     });
-  }, [assignments, filter]);
+  }, [assignments, filter, now]);
 
   const setStatus = (id: string, status: string) =>
     start(() => {
@@ -136,12 +139,12 @@ export function AssignmentsBoard({ assignments }: { assignments: AssignmentCard[
         <ul className={cn("space-y-2", pending && "opacity-70 transition-opacity")}>
           {shown.map((a) => {
             const done = DONE(a.status);
-            const due = dueMeta(a.dueISO, a.status);
+            const due = dueMeta(a.dueISO, a.status, now);
             const hue = a.courseId ? hueFor(a.courseId) : null;
             return (
               <li
                 key={a.id}
-                className="group flex items-center gap-3 rounded-card border border-line bg-paper px-4 py-3 shadow-lift transition-colors hover:border-line-strong"
+                className="group grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 rounded-card sm:flex border border-line bg-paper px-4 py-3 shadow-lift transition-colors hover:border-line-strong"
               >
                 {/* quick submit toggle */}
                 <button
@@ -161,7 +164,7 @@ export function AssignmentsBoard({ assignments }: { assignments: AssignmentCard[
                 <div className="min-w-0 flex-1">
                   <p
                     className={cn(
-                      "truncate text-sm font-medium",
+                      "text-sm font-medium max-sm:line-clamp-2 sm:truncate",
                       done ? "text-ink-faint line-through" : "text-ink"
                     )}
                   >
@@ -181,50 +184,55 @@ export function AssignmentsBoard({ assignments }: { assignments: AssignmentCard[
                       </span>
                     ) : null}
                     <span className={due.tone}>{due.label}</span>
+                    {a.fromClassroom ? <span className="text-ink-faint">Classroom</span> : null}
                   </div>
                 </div>
 
-                {a.link ? (
-                  <a
-                    href={a.link}
-                    target="_blank"
-                    rel="noreferrer"
-                    aria-label="Open assignment link"
-                    className="shrink-0 text-ink-faint transition-colors hover:text-garnet-600"
+                {/* a second row on phones, so the title keeps its width */}
+                <div className="col-start-2 flex items-center gap-3">
+                  {a.link ? (
+                    <a
+                      href={a.link}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={a.fromClassroom ? "Open in Classroom to submit" : "Open assignment link"}
+                      title={a.fromClassroom ? "Open in Classroom to submit" : undefined}
+                      className="shrink-0 text-ink-faint transition-colors hover:text-garnet-600"
+                    >
+                      <ExternalLink size={15} />
+                    </a>
+                  ) : null}
+
+                  <select
+                    value={a.status}
+                    onChange={(e) => setStatus(a.id, e.target.value)}
+                    aria-label="Status"
+                    className={cn(
+                      "select-chevron h-8 shrink-0 cursor-pointer rounded-lg border bg-paper pl-2.5 pr-7 text-xs font-semibold transition-colors",
+                      a.status === "GRADED"
+                        ? "border-pass/40 text-pass"
+                        : a.status === "SUBMITTED"
+                          ? "border-line-strong text-ink-soft"
+                          : a.status === "MISSED"
+                            ? "border-fail/40 text-fail"
+                            : "border-line-strong text-ink"
+                    )}
                   >
-                    <ExternalLink size={15} />
-                  </a>
-                ) : null}
+                    {Object.entries(STATUS_LABEL).map(([v, l]) => (
+                      <option key={v} value={v}>
+                        {l}
+                      </option>
+                    ))}
+                  </select>
 
-                <select
-                  value={a.status}
-                  onChange={(e) => setStatus(a.id, e.target.value)}
-                  aria-label="Status"
-                  className={cn(
-                    "select-chevron h-8 shrink-0 cursor-pointer rounded-lg border bg-paper pl-2.5 pr-7 text-xs font-semibold transition-colors",
-                    a.status === "GRADED"
-                      ? "border-pass/40 text-pass"
-                      : a.status === "SUBMITTED"
-                        ? "border-line-strong text-ink-soft"
-                        : a.status === "MISSED"
-                          ? "border-fail/40 text-fail"
-                          : "border-line-strong text-ink"
-                  )}
-                >
-                  {Object.entries(STATUS_LABEL).map(([v, l]) => (
-                    <option key={v} value={v}>
-                      {l}
-                    </option>
-                  ))}
-                </select>
-
-                <button
-                  onClick={() => remove(a.id)}
-                  aria-label={`Delete ${a.title}`}
-                  className="shrink-0 rounded-md p-1 text-ink-faint opacity-0 transition-opacity hover:bg-fail-soft hover:text-fail group-hover:opacity-100"
-                >
-                  <Trash2 size={14} />
-                </button>
+                  <button
+                    onClick={() => remove(a.id)}
+                    aria-label={`Delete ${a.title}`}
+                    className="shrink-0 rounded-md p-1 text-ink-faint opacity-0 transition-opacity hover:bg-fail-soft hover:text-fail focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </div>
               </li>
             );
           })}

@@ -32,6 +32,8 @@
   --color-garnet-700: #821c39;
   --color-garnet-800: #6d1a33;
   --color-garnet-900: #5d192f;
+  /* Text that sits on a pale accent tint */
+  --color-on-tint: var(--color-garnet-700);
 
   /* Support accent - brass (constant across themes) */
   --color-brass-100: #fdf3e0;
@@ -115,6 +117,19 @@
   --color-fail-soft: #2d1c18 !important;
 
   color-scheme: dark;
+}
+
+/* The pale accent tints would glow on a dark surface, so mix them from the accent. */
+:root[data-mode="dark"] {
+  --color-garnet-50: color-mix(in srgb, var(--color-garnet-500) 12%, transparent) !important;
+  --color-garnet-100: color-mix(in srgb, var(--color-garnet-500) 20%, transparent) !important;
+  --color-garnet-200: color-mix(in srgb, var(--color-garnet-500) 36%, transparent) !important;
+  --color-on-tint: var(--color-garnet-300);
+}
+
+/* The 600 shade is too dim as text on a dark surface. */
+:root[data-mode="dark"] :is(.text-garnet-600, .hover\:text-garnet-600:hover) {
+  color: var(--color-garnet-400);
 }
 
 /* Grain flips to faint light dots on the dark canvas */

@@ -69,7 +69,7 @@ async function main() {
   console.log("uid:", res.uid, "| name:", res.name, "| username:", res.username);
   console.log("db:", res.db, "| company:", JSON.stringify(res.user_companies ?? res.company_id ?? null));
 
-  // 2. Menu tree — the map of what this account can open
+  // 2. Menu tree, the map of what this account can open
   let menus: Json | null = null;
   for (const url of ["/web/webclient/load_menus", "/web/webclient/load_menus/false"]) {
     const r = await rpc(url).catch(() => ({ status: 0, json: null }));
@@ -104,7 +104,7 @@ async function main() {
       (els) => [...new Set(els.map((e) => (e.textContent || "").trim()).filter(Boolean))]
     );
     console.log("\n=== VISIBLE APPS/MENUS ON /web ===");
-    console.log(apps.length ? apps.join(" | ") : "(none captured — check .recon/web_backend.html)");
+    console.log(apps.length ? apps.join(" | ") : "(none captured, check .recon/web_backend.html)");
     await page.screenshot({ path: path.join(OUT, "web_backend.png"), fullPage: true }).catch(() => {});
   } catch (e) {
     console.log("\n/web render failed:", (e as Error).message.split("\n")[0]);

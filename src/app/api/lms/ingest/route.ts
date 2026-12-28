@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { applyLmsSnapshot, lmsSnapshotSchema } from "@/lib/lms/sync";
+import { applyLmsSnapshot, describeSync } from "@/lib/lms/sync";
+import { lmsSnapshotSchema } from "@/lib/lms/schema";
 
 // The bookmarklet runs on lms.uet.edu.pk and POSTs cross-origin, so allow it.
 // Auth is by the per-user token in the body (no cookies), so "*" is safe here.
@@ -16,9 +17,9 @@ const bodySchema = z.object({
   snapshot: lmsSnapshotSchema,
 });
 
-const MAX_BYTES = 256 * 1024; // 256 KB - a snapshot is a few KB
+const MAX_BYTES = 1024 * 1024; // course outlines can add a few hundred KB
 
-// Best-effort in-memory rate limit (per serverless instance). Enough to blunt
+// In-memory rate limit (per serverless instance). Enough to blunt
 // abuse on a small deployment; a hosted store isn't warranted here.
 const hits = new Map<string, number[]>();
 function rateLimited(key: string, max: number, windowMs: number): boolean {
@@ -76,7 +77,7 @@ export async function POST(req: Request) {
   });
   if (!user) {
     return NextResponse.json(
-      { ok: false, error: "Invalid sync token - copy a fresh bookmarklet from Settings." },
+      { ok: false, error: "Invalid sync token. Get a fresh bookmarklet from Settings." },
       { status: 401, headers: CORS }
     );
   }
@@ -84,7 +85,7 @@ export async function POST(req: Request) {
   // Per-token limit - syncing more than a few times a minute is pointless.
   if (rateLimited(`tok:${token}`, 10, 60_000)) {
     return NextResponse.json(
-      { ok: false, error: "You're syncing too fast - wait a minute and try again." },
+      { ok: false, error: "You are syncing too often. Wait a minute and try again." },
       { status: 429, headers: CORS }
     );
   }
@@ -92,7 +93,7 @@ export async function POST(req: Request) {
   try {
     const summary = await applyLmsSnapshot(user.id, snapshot);
     return NextResponse.json(
-      { ok: true, message: `Synced ${summary.courses} courses across ${summary.semesters} semesters.` },
+      { ok: true, message: describeSync(summary) },
       { status: 200, headers: CORS }
     );
   } catch (e) {

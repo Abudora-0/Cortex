@@ -1,14 +1,15 @@
 import { redirect } from "next/navigation";
-import { auth, signIn, googleAuthEnabled } from "@/lib/auth";
+import { auth, signIn, googleAuthEnabled, devLoginAuthEnabled } from "@/lib/auth";
 import { GraduationCap, FolderOpen, SlidersHorizontal, CalendarDays } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Logo, LogoMark } from "@/components/logo";
 
 const HIGHLIGHTS = [
   {
     icon: GraduationCap,
     title: "Live GPA & CGPA",
-    body: "Your official OBE results, pulled in and totalled the way UET grades - relatively.",
+    body: "Your official OBE results, pulled in and totalled the way UET grades: relatively.",
   },
   {
     icon: SlidersHorizontal,
@@ -34,7 +35,7 @@ export default async function SignInPage() {
   if (session?.user) redirect("/");
 
   return (
-    <div className="grid min-h-screen lg:grid-cols-[1.05fr_1fr]">
+    <div className="grid min-h-screen grid-cols-1 lg:grid-cols-[1.05fr_1fr]">
       {/* ---------- Brand panel ---------- */}
       <aside className="relative hidden overflow-hidden bg-sidebar px-12 py-14 text-sidebar-fg lg:flex lg:flex-col">
         {/* accent wash + oversized mark */}
@@ -58,11 +59,11 @@ export default async function SignInPage() {
               Your whole UET semester, in one place.
             </h1>
             <p className="mt-4 max-w-sm text-sm leading-relaxed text-sidebar-fg/60">
-              Marks, GPA, Drive files, notes and schedule - stitched together into one
-              calm, fast workspace built for UET students.
+              Marks, GPA, Drive files, notes and schedule in one workspace built for
+              UET students.
             </p>
 
-            <ul className="mt-10 grid max-w-lg gap-5 sm:grid-cols-2">
+            <ul className="mt-10 grid max-w-lg grid-cols-1 gap-5 sm:grid-cols-2">
               {HIGHLIGHTS.map(({ icon: Icon, title, body }) => (
                 <li key={title} className="flex gap-3">
                   <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-lg bg-white/10 text-sidebar-fg">
@@ -115,10 +116,28 @@ export default async function SignInPage() {
               </form>
             ) : (
               <p className="rounded-lg border border-warn/25 bg-warn-soft px-3 py-2 text-xs text-warn">
-                Google sign-in isn&apos;t configured - set AUTH_GOOGLE_ID and
+                Google sign-in isn&apos;t configured. Set AUTH_GOOGLE_ID and
                 AUTH_GOOGLE_SECRET in .env to enable it.
               </p>
             )}
+
+            {devLoginAuthEnabled ? (
+              <form
+                action={async (formData: FormData) => {
+                  "use server";
+                  await signIn("devlogin", {
+                    email: formData.get("email"),
+                    redirectTo: "/",
+                  });
+                }}
+                className="flex gap-2 border-t border-line pt-5"
+              >
+                <Input name="email" type="email" required placeholder="you@example.com" aria-label="Email" />
+                <Button type="submit" variant="secondary">
+                  Dev login
+                </Button>
+              </form>
+            ) : null}
           </div>
 
           <p className="mt-8 text-center text-[11px] leading-relaxed text-ink-faint">

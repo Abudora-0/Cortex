@@ -35,7 +35,7 @@ npm-debug.log*
 # tests
 /coverage
 
-# LMS assisted-sync session (contains a live login session — never commit)
+# LMS assisted-sync session (contains a live login session, never commit)
 /.lms-session.json
 /.recon/
 

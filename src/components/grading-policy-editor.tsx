@@ -65,7 +65,7 @@ export function GradingPolicyEditor({
               <div
                 key={r.id}
                 style={{ width: `${w * 100}%`, background: `hsl(${HUES[i % HUES.length]} 62% 52%)` }}
-                title={`${r.label || "—"} · ${r.weight || 0}%`}
+                title={`${r.label || "-"} · ${r.weight || 0}%`}
               />
             );
           })}

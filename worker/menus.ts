@@ -55,7 +55,7 @@ async function main() {
   // session + student id
   const info = (await req.post(BASE + "/web/session/get_session_info", { data: { jsonrpc: "2.0", method: "call", params: {} }, headers: { "Content-Type": "application/json" } }).then((r) => r.json()).catch(() => null)) as { result?: { uid?: number } } | null;
   const uid = info?.result?.uid;
-  if (!uid) { console.log(">>> SESSION EXPIRED — run `npm run lms:connect` again."); await browser.close(); return; }
+  if (!uid) { console.log(">>> SESSION EXPIRED, run `npm run lms:connect` again."); await browser.close(); return; }
   const me = (await callKw(req, "res.users", "search_read", [[["id", "=", uid]], ["name", "student_id"]], { limit: 1 })) as Record<string, unknown>[];
   const studentRef = me?.[0]?.student_id as [number, string] | undefined;
   const [studentId, roll] = studentRef ?? [0, ""];
@@ -69,7 +69,7 @@ async function main() {
   // 2. obe.core.semester (timetable). Discover fields, then read matching rows.
   try {
     const f = await fields(req, "obe.core.semester");
-    console.log(`=== obe.core.semester — ${Object.keys(f).length} fields ===`);
+    console.log(`=== obe.core.semester: ${Object.keys(f).length} fields ===`);
     console.log(Object.keys(f).join(", "));
     console.log("relations: " + rels(f) + "\n");
     out["semester.fields"] = f;
@@ -91,13 +91,13 @@ async function main() {
   // 4. obe.offered_subject
   try {
     const f = await fields(req, "obe.offered_subject");
-    console.log(`=== obe.offered_subject — fields ===\n${Object.keys(f).join(", ")}\nrelations: ${rels(f)}`);
+    console.log(`=== obe.offered_subject: fields ===\n${Object.keys(f).join(", ")}\nrelations: ${rels(f)}`);
     const rows = await callKw(req, "obe.offered_subject", "search_read", [[], Object.keys(f)], { limit: 10 });
     console.log("rows:\n" + trunc(rows, 2500) + "\n");
     out["offered.fields"] = f; out["offered.rows"] = rows;
   } catch (e) { console.log("offered_subject:", (e as Error).message.split("\n")[0]); }
 
-  // 5. obe.core.student — timetable/attendance-related fields
+  // 5. obe.core.student, timetable/attendance-related fields
   try {
     const f = await fields(req, "obe.core.student");
     const interesting = Object.keys(f).filter((n) => /time|attend|section|program|session|semester|department|roll/i.test(n));

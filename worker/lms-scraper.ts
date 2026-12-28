@@ -7,7 +7,7 @@ import { chromium, type Page } from "playwright";
 // title "UETLMS") behind Cloudflare. The LOGIN selectors below were verified
 // against the live public /web/login page on 2026-07-02. The authenticated
 // pages (courses / grades / announcements) could not be inspected without a
-// student account — those selectors are still guesses in the OpenEduCat
+// student account, those selectors are still guesses in the OpenEduCat
 // (Odoo education portal) style and MUST be verified on first real login.
 // Every selector failure throws LmsLayoutError naming the page it broke on,
 // so breakage is easy to diagnose from the Settings page.
@@ -37,7 +37,7 @@ const SELECTORS = {
     weight: "td:nth-child(4)",
   },
   attendance: {
-    // TODO: verify — many UET departments expose attendance as a summary block
+    // TODO: verify, many UET departments expose attendance as a summary block
     summary: ".attendance-summary",
     held: ".sessions-held",
     attended: ".sessions-attended",
@@ -185,8 +185,8 @@ export async function scrapeLms(opts: {
         const obtainedText = (await row.locator(SELECTORS.courseGrades.obtained).first().textContent())?.trim();
         const rangeText = (await row.locator(SELECTORS.courseGrades.total).first().textContent())?.trim();
         if (!name || !rangeText) continue;
-        // Moodle ranges look like "0–20"; take the upper bound as total.
-        const total = parseFloat(rangeText.split(/[–-]/).pop() ?? "");
+        // Moodle ranges look like "0-20"; take the upper bound as total.
+        const total = parseFloat(rangeText.split(/[\u2013-]/).pop() ?? "");
         if (!total || isNaN(total)) continue;
         const obtained = obtainedText && obtainedText !== "-" ? parseFloat(obtainedText) : null;
         assessments.push({
@@ -198,7 +198,7 @@ export async function scrapeLms(opts: {
         });
       }
 
-      // Attendance (optional block — skip silently if the page doesn't have it)
+      // Attendance (optional block, skip silently if the page doesn't have it)
       let attendance: ScrapedCourse["attendance"] = null;
       const att = page.locator(SELECTORS.attendance.summary);
       if ((await att.count()) > 0) {

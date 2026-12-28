@@ -6,7 +6,10 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { requireUserId } from "@/lib/auth";
 import { schemeSchema } from "@/lib/gpa";
-import { syncLmsForUser } from "@/lib/lms/sync";
+import { parseCampusDate } from "@/lib/time";
+import { describeSync, syncLmsForUser } from "@/lib/lms/sync";
+import { replaceImportedClasses } from "@/lib/schedule";
+import { syncClassroom } from "@/lib/classroom";
 import { hasSession } from "@/lib/lms/obe-client";
 
 // ---------------------------------------------------------------------------
@@ -256,11 +259,8 @@ export async function saveGradeScheme(
 export async function createTask(formData: FormData) {
   const userId = await requireUserId();
   const title = z.string().min(1).max(200).parse(formData.get("title"));
-  const dueRaw = formData.get("dueAt");
-  const dueAt = dueRaw ? new Date(String(dueRaw)) : null;
-  await prisma.task.create({
-    data: { userId, title, dueAt: dueAt && !isNaN(+dueAt) ? dueAt : null },
-  });
+  const dueAt = parseCampusDate(String(formData.get("dueAt") ?? ""));
+  await prisma.task.create({ data: { userId, title, dueAt } });
   revalidatePath("/");
   revalidatePath("/schedule");
 }
@@ -301,8 +301,7 @@ export async function createAssignment(formData: FormData) {
     if (!owned) courseId = null;
   }
 
-  const dueRaw = formData.get("dueAt");
-  const dueAt = dueRaw ? new Date(String(dueRaw)) : null;
+  const dueAt = parseCampusDate(String(formData.get("dueAt") ?? ""));
 
   let link: string | null = null;
   const linkRaw = String(formData.get("link") || "").trim();
@@ -316,7 +315,7 @@ export async function createAssignment(formData: FormData) {
       userId,
       title,
       courseId,
-      dueAt: dueAt && !isNaN(+dueAt) ? dueAt : null,
+      dueAt,
       link,
     },
   });
@@ -424,6 +423,48 @@ export async function createEvent(formData: FormData) {
   revalidatePath("/");
 }
 
+export async function syncClassroomAssignments(): Promise<{ ok: boolean; text: string }> {
+  const userId = await requireUserId();
+  try {
+    const count = await syncClassroom(userId);
+    revalidatePath("/assignments");
+    revalidatePath("/");
+    return { ok: true, text: `Synced ${count} assignments.` };
+  } catch (e) {
+    console.error("Classroom sync failed", e);
+    const message = e instanceof Error ? e.message : "";
+    if (/invalid_grant|invalid credentials|unauthorized/i.test(message)) {
+      return { ok: false, text: "Google signed you out of Classroom. Press Reconnect." };
+    }
+    if (/permission|forbidden|not been used|disabled/i.test(message)) {
+      return { ok: false, text: "Google refused access. Your university may block this app." };
+    }
+    return { ok: false, text: "Could not reach Classroom. Try again." };
+  }
+}
+
+const importedClassSchema = z.object({
+  title: z.string().min(1).max(200),
+  dayOfWeek: z.number().int().min(0).max(6),
+  startMin: z.number().int().min(0).max(24 * 60),
+  endMin: z.number().int().min(0).max(24 * 60),
+  location: z.string().max(200).nullable(),
+});
+
+/** Classes picked from the department timetable PDF, parsed in the browser. */
+export async function importTimetable(input: unknown): Promise<number> {
+  const userId = await requireUserId();
+  const classes = z.array(importedClassSchema).min(1).max(100).parse(input);
+  const count = await replaceImportedClasses(
+    userId,
+    "PDF",
+    classes.map((c) => ({ ...c, code: null }))
+  );
+  revalidatePath("/schedule");
+  revalidatePath("/");
+  return count;
+}
+
 export async function deleteEvent(id: string) {
   const userId = await requireUserId();
   await prisma.scheduleEvent.deleteMany({ where: { id, userId } });
@@ -487,11 +528,9 @@ export async function syncLmsResults(): Promise<LmsSyncResult> {
     revalidatePath("/");
     revalidatePath("/semesters");
     revalidatePath("/gpa");
+    revalidatePath("/schedule");
     revalidatePath("/settings");
-    return {
-      ok: true,
-      message: `Synced ${summary.courses} courses across ${summary.semesters} semesters for ${summary.studentRoll}.`,
-    };
+    return { ok: true, message: describeSync(summary) };
   } catch (e) {
     const raw = e instanceof Error ? e.message : "Sync failed";
     if (raw === "SESSION_EXPIRED") {
@@ -499,16 +538,6 @@ export async function syncLmsResults(): Promise<LmsSyncResult> {
     }
     return { ok: false, message: raw };
   }
-}
-
-/**
- * Cheap session status for the Settings page - file presence only, no network
- * (validating against the LMS takes several seconds through Cloudflare). An
- * actually-expired session is reported by syncLmsResults() when you sync.
- */
-export async function getLmsStatus(): Promise<"none" | "valid" | "expired"> {
-  await requireUserId();
-  return hasSession() ? "valid" : "none";
 }
 
 /**

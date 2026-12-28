@@ -36,7 +36,7 @@ async function main() {
   const cookie = cookieHeader();
   const out: Record<string, unknown> = {};
 
-  const student = (await callKw(cookie, "obe.core.student", "read", [[86782], ["roll_no", "section_ids", "session_id", "department_program_id", "semester_sequence", "attendance_ids"]])) as Record<string, unknown>[];
+  const student = (await callKw(cookie, "obe.core.student", "read", [[Number(process.env.LMS_STUDENT_ID)], ["roll_no", "section_ids", "session_id", "department_program_id", "semester_sequence", "attendance_ids"]])) as Record<string, unknown>[];
   console.log("=== STUDENT ===\n" + trunc(student, 1200) + "\n");
   out.student = student;
   const sectionIds = (student?.[0]?.section_ids as number[]) ?? [];

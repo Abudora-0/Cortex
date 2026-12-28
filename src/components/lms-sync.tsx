@@ -5,7 +5,7 @@ import { RefreshCw } from "lucide-react";
 import { syncLmsResults } from "@/lib/actions";
 import { Button } from "@/components/ui/button";
 
-export function LmsSync({ status }: { status: "none" | "valid" | "expired" }) {
+export function LmsSync() {
   const [pending, startTransition] = useTransition();
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -33,11 +33,6 @@ export function LmsSync({ status }: { status: "none" | "valid" | "expired" }) {
           }
         >
           {msg.text}
-        </p>
-      ) : status === "expired" ? (
-        <p className="text-xs text-warn">
-          Your saved session has expired. Re-run{" "}
-          <code className="rounded bg-canvas px-1">npm run lms:connect</code> to refresh it.
         </p>
       ) : null}
     </div>

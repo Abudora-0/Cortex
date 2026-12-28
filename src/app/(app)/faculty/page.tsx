@@ -30,7 +30,7 @@ export default async function FacultyPage() {
           Faculty
         </h1>
         <p className="mt-1 text-sm text-ink-soft">
-          Keep instructors, office hours and emails in one place — one tap opens a message in your own mail app.
+          Keep instructors, office hours and emails in one place. One tap opens a message in your own mail app.
         </p>
       </header>
 
@@ -50,7 +50,7 @@ export default async function FacultyPage() {
       <Card className="mb-6">
         <CardHeader title="Add an instructor" hint="only a name is required" />
         <CardBody>
-          <form action={createTeacher} className="grid gap-3 sm:grid-cols-2">
+          <form action={createTeacher} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label="Name" className="sm:col-span-2">
               <Input name="name" required placeholder="Dr. Ayesha Khan" />
             </Field>
@@ -67,7 +67,7 @@ export default async function FacultyPage() {
               <Input name="office" placeholder="Room 214, CS Block" />
             </Field>
             <Field label="Office hours" className="sm:col-span-2">
-              <Input name="officeHours" placeholder="Mon & Wed, 2–4 PM" />
+              <Input name="officeHours" placeholder="Mon & Wed, 2-4 PM" />
             </Field>
             <div className="sm:col-span-2">
               <Button type="submit">
@@ -87,7 +87,7 @@ export default async function FacultyPage() {
           </p>
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {teachers.map((t) => (
             <Card key={t.id} className="group flex flex-col">
               <CardBody className="flex-1 space-y-3">
@@ -105,7 +105,7 @@ export default async function FacultyPage() {
                     <button
                       type="submit"
                       aria-label={`Delete ${t.name}`}
-                      className="rounded-md p-1 text-ink-faint opacity-0 transition-opacity hover:bg-fail-soft hover:text-fail group-hover:opacity-100"
+                      className="rounded-md p-1 text-ink-faint opacity-0 transition-opacity hover:bg-fail-soft hover:text-fail focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
                     >
                       <Trash2 size={14} />
                     </button>
@@ -168,7 +168,7 @@ export default async function FacultyPage() {
                   </summary>
                   <form
                     action={updateTeacher.bind(null, t.id)}
-                    className="grid gap-2.5 border-t border-line/70 bg-canvas/40 px-4 py-3 sm:grid-cols-2"
+                    className="grid grid-cols-1 gap-2.5 border-t border-line/70 bg-canvas/40 px-4 py-3 sm:grid-cols-2"
                   >
                     <Field label="Name" className="sm:col-span-2">
                       <Input name="name" required defaultValue={t.name} />

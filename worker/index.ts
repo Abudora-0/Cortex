@@ -10,7 +10,7 @@ import { scrapeLms, LmsAuthError, LmsLayoutError } from "./lms-scraper";
 import { applyScrapeResult } from "./sync";
 
 // ---------------------------------------------------------------------------
-// Cortex sync worker — polls the SyncJob table and runs the Playwright
+// Cortex sync worker, polls the SyncJob table and runs the Playwright
 // scraper for each queued job. Run alongside the web app:  npm run worker
 // Playwright browsers must be installed once:  npx playwright install chromium
 // ---------------------------------------------------------------------------
@@ -62,7 +62,7 @@ async function runJob(jobId: string, userId: string) {
     data: { lastSyncAt: new Date(), syncStatus: "IDLE", syncError: null },
   });
   console.log(
-    `[sync] user=${userId} ok — ${result.courses.length} courses, ${result.announcements.length} announcements`
+    `[sync] user=${userId} ok, ${result.courses.length} courses, ${result.announcements.length} announcements`
   );
 }
 
@@ -91,7 +91,7 @@ async function tick() {
         : e instanceof Error
           ? `Sync failed: ${e.message}`
           : "Sync failed";
-    console.error(`[sync] user=${job.userId} FAILED — ${message}`);
+    console.error(`[sync] user=${job.userId} FAILED, ${message}`);
     await prisma.syncJob.update({
       where: { id: job.id },
       data: { status: "FAILED", finishedAt: new Date(), error: message },
@@ -106,7 +106,7 @@ async function tick() {
 }
 
 async function main() {
-  console.log(`[worker] Cortex sync worker started — polling every ${POLL_MS / 1000}s`);
+  console.log(`[worker] Cortex sync worker started, polling every ${POLL_MS / 1000}s`);
   // Re-queue jobs that were mid-flight when the worker last stopped.
   await prisma.syncJob.updateMany({
     where: { status: "RUNNING" },

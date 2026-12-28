@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Plus, Trash2, ChevronDown } from "lucide-react";
+import { Plus, ChevronDown } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { getAcademics } from "@/lib/queries";
 import { createSemester, createCourse, deleteSemester, deleteCourse } from "@/lib/actions";
@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { Field, Input } from "@/components/ui/input";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ConfirmButton } from "@/components/ui/confirm-button";
 import { CountUp } from "@/components/widgets/count-up";
 import { cn } from "@/lib/utils";
 
@@ -104,13 +105,7 @@ export default async function SemestersPage() {
                       <Chip>no marks</Chip>
                     )}
                     <form action={deleteSemester.bind(null, sem.id)}>
-                      <button
-                        type="submit"
-                        aria-label={`Delete ${sem.name}`}
-                        className="rounded-md p-1.5 text-ink-faint transition-colors hover:bg-fail-soft hover:text-fail"
-                      >
-                        <Trash2 size={15} />
-                      </button>
+                      <ConfirmButton label={`Delete ${sem.name}`} size={15} />
                     </form>
                   </div>
                 </div>
@@ -139,9 +134,12 @@ export default async function SemestersPage() {
                           >
                             {/* course */}
                             <Link href={`/courses/${c.id}`} className="min-w-0 flex-1">
-                              <p className="flex items-center gap-2 truncate text-sm font-medium text-ink group-hover:text-garnet-600">
+                              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium text-ink group-hover:text-garnet-600 sm:flex-nowrap">
                                 {c.code ? <span className="stat-figure text-xs text-ink-faint">{c.code}</span> : null}
-                                <span className="truncate">{c.title}</span>
+                                {/* Phones give the title a line of its own */}
+                                <span className="max-sm:order-first max-sm:w-full max-sm:leading-snug sm:truncate">
+                                  {c.title}
+                                </span>
                                 {c.source === "LMS" ? <Chip tone="garnet">LMS</Chip> : null}
                                 {c.lmsStatus === "Provisional" ? <Chip tone="warn">Provisional</Chip> : null}
                               </p>
@@ -175,13 +173,10 @@ export default async function SemestersPage() {
 
                             {/* delete */}
                             <form action={deleteCourse.bind(null, c.id)} className="shrink-0">
-                              <button
-                                type="submit"
-                                aria-label={`Delete ${c.title}`}
-                                className="invisible rounded-md p-1 text-ink-faint transition-colors hover:bg-fail-soft hover:text-fail group-hover:visible"
-                              >
-                                <Trash2 size={14} />
-                              </button>
+                              <ConfirmButton
+                                label={`Delete ${c.title}`}
+                                className="invisible p-1 focus-visible:visible group-hover:visible [@media(hover:none)]:visible"
+                              />
                             </form>
                           </li>
                         );

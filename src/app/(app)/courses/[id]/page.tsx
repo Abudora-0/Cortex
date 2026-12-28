@@ -36,8 +36,9 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const course = await prisma.course.findUnique({
-    where: { id },
+  const { id: userId } = await requireUser();
+  const course = await prisma.course.findFirst({
+    where: { id, semester: { userId } },
     select: { code: true, title: true },
   });
   return { title: course ? course.code || course.title : "Course" };
@@ -284,7 +285,7 @@ export default async function CoursePage({
           </>
         )}
 
-        {/* Grading policy & outline — shown for every course */}
+        {/* Grading policy & outline, shown for every course */}
         <Card>
           <CardHeader title="Grading policy" hint="how the marks are split across the term" />
           <CardBody>

@@ -13,7 +13,7 @@ import {
   FileAudio,
   FileCode,
 } from "lucide-react";
-import { auth, googleAuthEnabled } from "@/lib/auth";
+import { requireUser, googleAuthEnabled } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { getDriveStatus, listFolder, type DriveItem } from "@/lib/drive";
 import { saveDriveRootFolder } from "@/lib/actions";
@@ -61,8 +61,7 @@ export default async function DrivePage({
   searchParams: Promise<{ folder?: string }>;
 }) {
   const { folder } = await searchParams;
-  const session = await auth();
-  const userId = session!.user.id;
+  const { id: userId } = await requireUser();
 
   const [user, status] = await Promise.all([
     prisma.user.findUnique({ where: { id: userId } }),

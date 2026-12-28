@@ -61,7 +61,7 @@ async function main() {
   console.log(`★ Student id=${studentId} roll="${roll}" name="${me[0].name}"`);
   out.me = me;
 
-  // 1) Student profile — a safe subset (reading all 194 fields trips AccessError).
+  // 1) Student profile, a safe subset (reading all 194 fields trips AccessError).
   const safe = ["name", "roll_no", "degree_completion_cgpa", "semester_sequence", "student_state", "department_program_id", "session_id", "enrolled_session_id", "email"];
   try {
     const stu = await callKw(req, "obe.core.student", "read", [[studentId], safe]);
@@ -72,7 +72,7 @@ async function main() {
     console.log("student read:", (e as Error).message.split("\n")[0]);
   }
 
-  // 2) Grade book — link is student_roll_no (a char), and marks live in the
+  // 2) Grade book, link is student_roll_no (a char), and marks live in the
   //    x2many detail lines. Discover relations, then read the detail records.
   try {
     const gbFields = (await callKw(req, "obe.grade.book", "fields_get", [], { attributes: ["string", "type", "relation"] })) as Record<string, FieldMeta>;
@@ -99,11 +99,11 @@ async function main() {
     console.log("grade book:", (e as Error).message.split("\n")[0]);
   }
 
-  // 3) obe.core.result — the actual per-subject results (grade book is on-demand).
+  // 3) obe.core.result, the actual per-subject results (grade book is on-demand).
   try {
     const rFields = (await callKw(req, "obe.core.result", "fields_get", [], { attributes: ["string", "type", "relation"] })) as Record<string, FieldMeta>;
     const names = Object.keys(rFields);
-    console.log(`\n=== obe.core.result — ${names.length} fields ===`);
+    console.log(`\n=== obe.core.result: ${names.length} fields ===`);
     console.log(names.join(", "));
     console.log("relations: " + Object.entries(rFields).filter(([, f]) => f.relation).map(([n, f]) => `${n}→${f.relation}`).join(", "));
     out["obe.core.result.fields"] = rFields;

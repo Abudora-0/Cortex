@@ -212,7 +212,7 @@ export function GpaCalculator({
                         >
                           {UET_LETTER_GRADES.map((g) => (
                             <option key={g.letter} value={g.letter}>
-                              {g.letter} ({g.gradePoints.toFixed(1)})
+                              {g.letter}
                             </option>
                           ))}
                         </Select>

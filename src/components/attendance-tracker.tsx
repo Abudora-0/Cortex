@@ -76,7 +76,7 @@ export function AttendanceTracker({
           You can miss <b className="text-ink">{maxSkip}</b> more and stay above {THRESHOLD}%.
         </>
       ) : (
-        <>You&apos;re right at the {THRESHOLD}% line — don&apos;t miss the next one.</>
+        <>You&apos;re right at the {THRESHOLD}% line. Don&apos;t miss the next one.</>
       );
   } else {
     message = (
@@ -92,7 +92,7 @@ export function AttendanceTracker({
       <div className="flex items-end justify-between gap-3">
         <div>
           <p className={cn("stat-figure text-4xl font-bold leading-none", toneText)}>
-            {pct != null ? `${Math.round(pct)}%` : "—"}
+            {pct != null ? `${Math.round(pct)}%` : "-"}
           </p>
           <p className="mt-1 text-xs text-ink-faint">
             {a} attended · {held} held
