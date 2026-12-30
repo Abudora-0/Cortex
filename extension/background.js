@@ -85,3 +85,5 @@ chrome.windows.onRemoved.addListener(async (windowId) => {
   await clearJob();
   tell(job, { type: "error", message: "The LMS window was closed before the sync finished." });
 });
+
+chrome.action.onClicked.addListener(() => chrome.tabs.create({ url: APPS[0] }));

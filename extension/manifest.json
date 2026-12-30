@@ -1,8 +1,10 @@
 {
   "manifest_version": 3,
   "name": "Cortex Connect",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Sign in to the UET LMS in a small window and sync your results and timetable to Cortex.",
+  "icons": { "16": "icon16.png", "32": "icon32.png", "48": "icon48.png", "128": "icon128.png" },
+  "action": { "default_title": "Open Cortex", "default_icon": { "16": "icon16.png", "32": "icon32.png", "48": "icon48.png", "128": "icon128.png" } },
   "permissions": ["storage"],
   "host_permissions": [
     "https://lms.uet.edu.pk/*",
